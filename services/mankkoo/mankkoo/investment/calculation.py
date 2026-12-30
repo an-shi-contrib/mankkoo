@@ -329,23 +329,11 @@ def record(
     if event_type is None:
         return Refusal(f"Invalid event type: {action}")
 
-    data: dict[str, Any]
     if action in ("buy", "sell"):
-        if units is None or total_value is None:
-            return Refusal("Missing required fields for buy/sell event")
-        if units <= 0:
-            return Refusal("Units must be greater than zero")
-        if total_value <= 0:
-            return Refusal("Total value must be greater than zero")
-        if action == "sell" and Decimal(str(units)) > units_held:
-            return Refusal("Cannot sell more units than currently owned")
+        data = __trade_data(recordable, action, units, total_value, units_held)
+        if isinstance(data, Refusal):
+            return data
 
-        negative = action == "sell" and recordable.sale_is_negative
-        data = {
-            "totalValue": total_value,
-            recordable.quantity: -units if negative else units,
-            recordable.trade_price: total_value / units,
-        }
         value_after = _value_after(value, units_held, NewEvent(event_type, data))
         data["balance"] = float(_to_grosze(value_after))
         if subtype == "gold":
@@ -354,21 +342,54 @@ def record(
             data["seller" if action == "buy" else "buyer"] = counterparty
             data["goldSource"] = gold_source
     else:
-        if price_per_unit is None:
-            return Refusal("Missing required fields for price update event")
-        if price_per_unit <= 0:
-            return Refusal("Price per unit must be greater than zero")
-        if units_held <= 0:
-            return Refusal("Cannot update price without owned units")
-
-        data = {
-            "balance": float(Decimal(str(price_per_unit)) * units_held),
-            recordable.price_update_price: price_per_unit,
-        }
-        if recordable.held_on_price_update:
-            data[recordable.held_on_price_update] = float(units_held)
+        data = __price_update_data(recordable, price_per_unit, units_held)
+        if isinstance(data, Refusal):
+            return data
 
     return NewEvent(event_type, {**data, "currency": "PLN", "comment": comment})
+
+
+def __trade_data(
+    recordable: _Recordable,
+    action: str,
+    units: float | None,
+    total_value: float | None,
+    units_held: Decimal,
+) -> dict[str, Any] | Refusal:
+    if units is None or total_value is None:
+        return Refusal("Missing required fields for buy/sell event")
+    if units <= 0:
+        return Refusal("Units must be greater than zero")
+    if total_value <= 0:
+        return Refusal("Total value must be greater than zero")
+    if action == "sell" and Decimal(str(units)) > units_held:
+        return Refusal("Cannot sell more units than currently owned")
+
+    negative = action == "sell" and recordable.sale_is_negative
+    return {
+        "totalValue": total_value,
+        recordable.quantity: -units if negative else units,
+        recordable.trade_price: total_value / units,
+    }
+
+
+def __price_update_data(
+    recordable: _Recordable, price_per_unit: float | None, units_held: Decimal
+) -> dict[str, Any] | Refusal:
+    if price_per_unit is None:
+        return Refusal("Missing required fields for price update event")
+    if price_per_unit <= 0:
+        return Refusal("Price per unit must be greater than zero")
+    if units_held <= 0:
+        return Refusal("Cannot update price without owned units")
+
+    data = {
+        "balance": float(Decimal(str(price_per_unit)) * units_held),
+        recordable.price_update_price: price_per_unit,
+    }
+    if recordable.held_on_price_update:
+        data[recordable.held_on_price_update] = float(units_held)
+    return data
 
 
 def _to_grosze(money: Decimal) -> Decimal:
