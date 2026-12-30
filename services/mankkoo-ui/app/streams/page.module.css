@@ -43,3 +43,19 @@
     overflow-y: auto;
     font-size: 0.8em;
 }
+
+.interestFields {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.5rem;
+    margin-top: 1rem;
+}
+
+.interestFields label:first-child {
+    grid-column: 1 / -1;
+}
+
+.interestFields input {
+    box-sizing: border-box;
+    width: 100%;
+}

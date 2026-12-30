@@ -10,6 +10,7 @@ from itertools import accumulate
 import psycopg2.extras
 
 import mankkoo.database as db
+from mankkoo.account.account_db import SAVINGS_PROFIT
 from mankkoo.base_logger import log
 from mankkoo.investment import calculation
 
@@ -137,15 +138,17 @@ def load_investments(active: bool, wallet: str) -> list[dict]:
     if conditions:
         where_clause = "WHERE " + " AND ".join(conditions)
 
-    # only account balances are read here; investment values come from their events
+    # Account balances and interest are read here; investment values come from their events.
     query = f"""
     SELECT s.id,
         name,
         s.type AS investment_type,
         subtype,
-        (e.data->>'balance')::numeric AS balance
+        (e.data->>'balance')::numeric AS balance,
+        interest.profit
     FROM streams s
     LEFT JOIN events e ON e.stream_id = s.id AND e.version = s.version AND s.type = 'account' AND e.removed_at IS NULL
+    LEFT JOIN ({SAVINGS_PROFIT}) interest ON interest.stream_id = s.id
     {where_clause};
     """
 
@@ -158,8 +161,7 @@ def load_investments(active: bool, wallet: str) -> list[dict]:
             for row in cur.fetchall():
                 units = None
                 if row[2] == "account":
-                    # a savings account has no Profit
-                    balance, figures = row[4], {}
+                    balance, figures = row[4], {"profit": __as_float(row[5])}
                 else:
                     # calculated only for listed streams, so others cannot fail the list
                     stream = with_events.get(row[0])

@@ -6,6 +6,14 @@ from mankkoo.account import operation
 from mankkoo.account.models import Bank
 from mankkoo.base_logger import log
 
+# Both lists show the same Profit. A credit is the total for its period (ADR 0004).
+SAVINGS_PROFIT = """
+    SELECT stream_id, SUM((data->>'amount')::numeric) AS profit
+    FROM events
+    WHERE type = 'InterestCredited' AND removed_at IS NULL
+    GROUP BY stream_id
+"""
+
 
 class Account(Schema):
     id = String()
@@ -19,11 +27,12 @@ class Account(Schema):
     bankUrl = String()
     hidden = Boolean()
     openedAt = String()
+    profit = Float(allow_none=True)
 
 
 def load_all_accounts() -> list[Account]:
     log.info("Loading all accounts...")
-    query = """
+    query = f"""
     SELECT
         id,
         name,
@@ -40,8 +49,10 @@ def load_all_accounts() -> list[Account]:
             WHERE e.stream_id = s.id
             AND e.version = 1
             AND e.removed_at IS NULL
-            LIMIT 1) AS openedAt
+            LIMIT 1) AS openedAt,
+        interest.profit
     FROM streams s
+    LEFT JOIN ({SAVINGS_PROFIT}) interest ON interest.stream_id = s.id
     WHERE s.type = 'account'
     AND active = true
     ORDER BY bankName, name;
@@ -66,6 +77,8 @@ def load_all_accounts() -> list[Account]:
                 account.bankUrl = row[8]
                 account.hidden = row[9]
                 account.openedAt = row[10]
+                if account.type == "savings":
+                    account.profit = row[11]
 
                 result.append(account)
     return result

@@ -16,7 +16,7 @@ import styles from "./page.module.css";
 
 const Table = dynamic(() => import("@/components/charts/Table"), { ssr: false });
 
-// a savings account is listed without Profit
+// a savings account has no Deposited and shows a dash until interest is recorded
 const moneyOrDash = (value: number | null) => value === null ? "—" : currencyFormat(value);
 
 interface WalletDetailProps {

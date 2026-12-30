@@ -1,13 +1,15 @@
 """The rules for money going into and out of an account or retirement stream. No database access.
 
-The event type decides whether money goes in or out, whatever sign the amount was typed with.
+Deposits and withdrawals take their sign from the event type. Interest is a positive credit.
 """
 
 from dataclasses import dataclass
+from datetime import date
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any, Iterable
 
-_DIRECTIONS = {"MoneyDeposited": 1, "MoneyWithdrawn": -1}
+INTEREST = "InterestCredited"
+_DIRECTIONS = {"MoneyDeposited": 1, "MoneyWithdrawn": -1, INTEREST: 1}
 _STREAM_TYPES = ("account", "retirement")
 
 
@@ -20,11 +22,20 @@ def is_operation(stream_type: str, event_type: str) -> bool:
     return stream_type in _STREAM_TYPES and event_type in _DIRECTIONS
 
 
-def record(event_type: str, data: dict, previous_balance: float) -> dict | Refusal:
-    """The data to store for a deposit or withdrawal typed by hand.
+def record(
+    event_type: str,
+    data: dict,
+    previous_balance: float,
+    *,
+    occured_at: date | None = None,
+) -> dict | Refusal:
+    """The data to store for an operation typed by hand.
 
     A balance sent with it is replaced by the one that follows from the previous balance.
     """
+    if event_type == INTEREST:
+        return __record_interest(data, previous_balance, occured_at)
+
     typed = data.get("amount")
     if typed is None or (isinstance(typed, str) and not typed.strip()):
         return Refusal("Amount is required")
@@ -32,6 +43,36 @@ def record(event_type: str, data: dict, previous_balance: float) -> dict | Refus
     if amount is None:
         return Refusal(f"Amount must be a number, but '{typed}' was provided")
 
+    return __with_balance(data, previous_balance, amount)
+
+
+def __record_interest(
+    data: dict, previous_balance: float, occured_at: date | None
+) -> dict | Refusal:
+    """One amount for the entire period, credited on the event date (ADR 0004)."""
+    amount = __money(data.get("amount"))
+    if amount is None or amount <= 0:
+        return Refusal("Interest must be a positive amount")
+    if data.get("currency") not in (None, "", "PLN"):
+        return Refusal("Interest must be in PLN")
+
+    first, last = data.get("fromMonth"), data.get("toMonth")
+    try:
+        start = date.fromisoformat(f"{first}-01")
+        end = date.fromisoformat(f"{last}-01")
+    except ValueError:
+        return Refusal("Interest needs a first and last month in YYYY-MM format")
+    if start > end:
+        return Refusal("The first interest month cannot follow the last")
+    if occured_at is None or end > occured_at:
+        return Refusal("The last interest month cannot follow the credit date")
+
+    period = first if first == last else f"{first} to {last}"
+    titled = {**data, "title": data.get("title") or f"Interest {period}"}
+    return __with_balance(titled, previous_balance, amount)
+
+
+def __with_balance(data: dict, previous_balance: float, amount: Decimal) -> dict:
     return {
         **data,
         "amount": float(amount),

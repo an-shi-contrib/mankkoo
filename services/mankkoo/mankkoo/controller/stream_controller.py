@@ -141,7 +141,13 @@ class AddEventResult(Schema):
 @stream_endpoints.route("/<stream_id>/events", methods=["POST"])
 @stream_endpoints.input(AddEvent, location="json")
 @stream_endpoints.output(AddEventResult, status_code=201)
-@stream_endpoints.doc(summary="Add event", description="Add event to the stream")
+@stream_endpoints.doc(
+    summary="Add event",
+    description=(
+        "Add an event to the stream. On savings accounts, InterestCredited takes "
+        "one positive PLN amount for fromMonth through toMonth (YYYY-MM, inclusive)."
+    ),
+)
 def add_event(stream_id, json_data):
     body = json_data
     log.info(
@@ -164,10 +170,20 @@ def add_event(stream_id, json_data):
             ),
         )
 
+    if body["type"] == operation.INTEREST and (stream.type, stream.subtype) != (
+        "account",
+        "savings",
+    ):
+        abort(
+            400, message="Failed to add an event. Interest requires a savings account."
+        )
+
     data = body["data"]
     if operation.is_operation(stream.type, body["type"]):
         previous_balance = account_db.get_account_balance(stream_id)
-        outcome = operation.record(body["type"], data, previous_balance)
+        outcome = operation.record(
+            body["type"], data, previous_balance, occured_at=body["occuredAt"]
+        )
         if isinstance(outcome, operation.Refusal):
             abort(400, message=f"Failed to add an event. {outcome.reason}")
         data = outcome

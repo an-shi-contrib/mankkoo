@@ -34,7 +34,7 @@ export default function Accounts() {
   //Accounts list and details
   function accountHeader(acc?: AccountInfoResponse): string {
     if (acc === undefined) return "Bank - Account";
-    return acc?.bankName + " - " + (acc?.alias !== undefined ? acc?.alias : acc?.name)
+    return acc.bankName + " - " + (acc.alias ?? acc.name)
   }
 
   function prepareAccountButton(acc: AccountInfoResponse) {
@@ -133,11 +133,16 @@ export default function Accounts() {
       </div>
       <div className="gridItem span2Columns">
         <TileHeader headline={accountHeader(selectedAccount)} subHeadline="Short summary about selected bank account." />
-        <p><span className={styles.bold}>Bank: </span><Link href={selectedAccount?.bankUrl === undefined ? '': selectedAccount?.bankUrl}>{selectedAccount?.bankName}</Link></p>
-        <p><span className={styles.bold}>Number: </span>{iban(selectedAccount?.number)}</p>
+        <p><span className={styles.bold}>Bank: </span><Link href={selectedAccount?.bankUrl ?? ''}>{selectedAccount?.bankName}</Link></p>
+        <p><span className={styles.bold}>Number: </span>{iban(selectedAccount?.number ?? '')}</p>
         <p><span className={styles.bold}>Name: </span>{selectedAccount?.name}</p>
         <p><span className={styles.bold}>Alias: </span>{selectedAccount?.alias}</p>
         <p><span className={styles.bold}>Type: </span>{selectedAccount?.type}</p>
+        {selectedAccount?.type === 'savings' && (
+          <p><span className={styles.bold}>Profit: </span>
+            {selectedAccount.profit == null ? '—' : currencyFormat(selectedAccount.profit)}
+          </p>
+        )}
         <p><span className={styles.bold}>Opened at: </span>{selectedAccount?.openedAt}</p>
         <p><span className={styles.bold}>ID: </span>{selectedAccount?.id}</p>
       </div>

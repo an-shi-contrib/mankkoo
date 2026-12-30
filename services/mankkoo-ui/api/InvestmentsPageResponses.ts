@@ -49,7 +49,7 @@ export interface InvestmentStreamResponse {
     investmentType: string;
     subtype: string;
     balance: number;
-    // missing for a savings account, which is listed without Profit
+    // savings accounts have no Deposited and only show Profit from recorded interest
     deposited: number | null;
     profit: number | null;
     // Profit divided by Deposited, missing when Deposited is zero or negative

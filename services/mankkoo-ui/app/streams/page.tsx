@@ -27,6 +27,7 @@ const INVESTMENT_STREAM_TYPES = ['investment', 'stocks']
 const STREAMS_HEADERS = [['Subtype', 'Bank', 'Name', 'Wallet']]
 const STREAMS_DETAILS_HEADERS = [['Property', 'Value']]
 const EVENTS_HEADERS = [['Event Type', 'Occured At', 'Data']]
+const EMPTY_INTEREST = { amount: '', fromMonth: '', toMonth: '' }
 const NUMERIC_EVENT_FIELDS = new Set([
   'amount',
   'averagePrice',
@@ -251,10 +252,18 @@ export default function Streams() {
   // =======================
   const [isAddEventModalOpen, setAddEventModalOpen] = useState(false)
   const [selectedAddEventType, setSelectedAddEventType] = useState<string>("")
-  const [addEventData, setAddEventData] = useState(initEventData(selectedAddStreamType, selectedAddEventType))
+  const [eventDate, setEventDate] = useState<string>('')
+  const [addEventData, setAddEventData] = useState<Row[]>([])
+  const [interest, setInterest] = useState(EMPTY_INTEREST)
+
+  const eventTypes = streamDetails ? Object.keys(addEventRequiredProps[streamDetails.type]) : []
+  if (streamDetails?.type === 'account' && streams?.some(s => s.id === streamDetails.id && s.subtype === 'savings')) {
+    eventTypes.push('InterestCredited')
+  }
+  const isInterest = selectedAddEventType === 'InterestCredited'
 
   const openAddEventModal = () => {
-    if (streamDetails === undefined) {
+    if (!streamDetails || streamDetails.id !== streamId || isFetchingStreamDetails) {
       MySwal.fire({
         title: 'Stream was not selected',
         text: 'Selected a stream from a list and then click the "Add Event" button.',
@@ -267,31 +276,39 @@ export default function Streams() {
         icon: 'info',
         confirmButtonText: 'Ok'})
     } else {
+      setSelectedAddEventType('')
+      setAddEventData([])
+      setEventDate('')
+      setInterest(EMPTY_INTEREST)
       setAddEventModalOpen(true)
     }
   }
 
-  function initEventData(streamType: string, eventType: string): Row[] {
-    return addEventRequiredProps[streamType][eventType]?.map((prop, index) => (
-      {id: index, property: prop, value: ""}
-    ))
-  }
-
   const changeEventTypeToBeAdded = (option: Option) => {
+    if (!streamDetails) return
     setSelectedAddEventType(option.value)
-    setAddEventData(initEventData(streamDetails ? streamDetails.type : "", option.value))
+    const fields = addEventRequiredProps[streamDetails.type][option.value] ?? []
+    setAddEventData(fields.map((property, id) => ({ id, property, value: '' })))
   }
 
-  const [eventDate, setEventDate] = useState<string>('')
-
-  const addNewEvent = (e: SyntheticEvent<Element, Event>) => {
+  const addNewEvent = () => {
+    if (!streamDetails || !eventTypes.includes(selectedAddEventType) || !eventDate) {
+      MySwal.fire({ text: 'Select an event type and date.', icon: 'warning' })
+      return
+    }
     const body = {
       type: selectedAddEventType,
       occuredAt: eventDate,
-      version: (streamDetails ? streamDetails.version : 0) + 1,
-      data: buildEventPayload(addEventData)
+      version: streamDetails.version + 1,
+      data: isInterest
+        ? { ...interest, amount: sanitizeNumericValue('amount', interest.amount), currency: 'PLN' }
+        : buildEventPayload(addEventData)
     }
-    postJson(`streams/${streamDetails?.id}/events`, body, 'New event was added', 'Failed to add the event')
+    postJson(`streams/${streamDetails.id}/events`, body, 'New event was added', 'Failed to add the event', () => {
+      setAddEventModalOpen(false)
+      refetchStreamDetails()
+      refetchEvents()
+    })
   }
 
 
@@ -451,16 +468,32 @@ export default function Streams() {
       <Modal 
         isOpen={isAddEventModalOpen}
         header="Add Event"
-        subHeader={`Add new event to the '${streamDetails?.name}' stream. First select an event type that you would like to add and then fill all mandatory fields.`}
-        onSubmit={(e) => addNewEvent(e)} 
+        subHeader={isInterest
+          ? 'Enter the total interest for the whole period. For one month, select it twice.'
+          : `Add new event to the '${streamDetails?.name}' stream. First select an event type that you would like to add and then fill all mandatory fields.`}
+        onSubmit={addNewEvent}
         onClose={() => setAddEventModalOpen(false)} 
       >
         <p>Stream id: <b>{streamDetails?.id}</b></p>
         <p>Stream name: <b>{streamDetails?.name}</b></p>
         <p>Stream type: <b>{streamDetails?.type}</b></p>
         <p>Occured at:</p> <Input type="date" value={eventDate} placeholder="dd-mm-yyyy" onChange={(e) => setEventDate(e.target.value)}/>
-        <p>Event type:</p> <Dropdown options={streamDetails ? Object.keys(addEventRequiredProps[streamDetails.type]) : []} onChange={changeEventTypeToBeAdded} value={selectedAddEventType} placeholder="Select an option" />
-        <p>Event data:</p> <EditableTable rows={addEventData} setRows={setAddEventData}/>
+        <p>Event type:</p> <Dropdown options={eventTypes} onChange={changeEventTypeToBeAdded} value={selectedAddEventType} placeholder="Select an option" />
+        {isInterest ? (
+          <div className={styles.interestFields}>
+            <label>Total interest (PLN)
+              <Input type="text" placeholder="0,00" value={interest.amount} onChange={e => setInterest({ ...interest, amount: e.target.value })}/>
+            </label>
+            <label>From month
+              <Input type="month" placeholder="YYYY-MM" value={interest.fromMonth} onChange={e => setInterest({ ...interest, fromMonth: e.target.value })}/>
+            </label>
+            <label>To month
+              <Input type="month" placeholder="YYYY-MM" value={interest.toMonth} onChange={e => setInterest({ ...interest, toMonth: e.target.value })}/>
+            </label>
+          </div>
+        ) : (
+          <><p>Event data:</p><EditableTable rows={addEventData} setRows={setAddEventData}/></>
+        )}
       </Modal>
 
       <Modal 
