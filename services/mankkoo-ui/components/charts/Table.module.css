@@ -36,6 +36,12 @@
     padding: 10px;
 }
 
+:is(.row, .boldedRow).selectedRow {
+    color: var(--basic-1st-color);
+    font-weight: 800;
+    background-color: rgba(0, 0, 0, 0.05);
+}
+
 .rowAction {
     font-family: inherit;
     font-size: inherit;

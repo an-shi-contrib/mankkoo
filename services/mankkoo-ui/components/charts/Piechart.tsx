@@ -24,14 +24,15 @@ interface CustomTooltipItem  {
 
 export default function PieChart({ 
         input, 
-        size=1 } : { input: PieChartData, size?: number}) {
+        size=1,
+        colors } : { input: PieChartData, size?: number, colors?: string[]}) {
 
     const sizeInPx = (size * 200).toString() + "px"
     const pieData = {
         labels: input.labels,
           datasets: [{
             data: input.data,
-            backgroundColor: mankkooColors,
+            backgroundColor: colors ?? mankkooColors,
             hoverOffset: 10
           }]
     }

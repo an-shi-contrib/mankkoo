@@ -31,9 +31,11 @@ interface DepositedVsValueLineChartProps {
   hideYAxis?: boolean;
   hideToggle?: boolean;
   height?: string;
+  // colour of a series and of its toggle button, by index when not given
+  colorFor?: (key: string) => string;
 }
 
-export default function DepositedVsValueLineChart({ dates, series, hideYAxis = false, hideToggle = false, height = "320px" }: DepositedVsValueLineChartProps) {
+export default function DepositedVsValueLineChart({ dates, series, hideYAxis = false, hideToggle = false, height = "320px", colorFor }: DepositedVsValueLineChartProps) {
   const seriesKeys = Object.keys(series);
   const initialVisibility = seriesKeys.reduce<Record<string, boolean>>((acc, key) => {
     acc[key] = true;
@@ -43,7 +45,7 @@ export default function DepositedVsValueLineChart({ dates, series, hideYAxis = f
   const chartRef = useRef<ChartJS<"line">>(null);
 
   const datasets = seriesKeys.flatMap((key, idx) => {
-    const color = getColor(idx % 8);
+    const color = colorFor ? colorFor(key) : getColor(idx % 8);
     const isVisible = visible[key] !== false;
     return [
       {
@@ -96,7 +98,7 @@ export default function DepositedVsValueLineChart({ dates, series, hideYAxis = f
           All
         </button>
         {seriesKeys.map((key, idx) => {
-          const color = getColor(idx % 8);
+          const color = colorFor ? colorFor(key) : getColor(idx % 8);
           const isActive = visible[key];
           return (
             <button

@@ -1,15 +1,36 @@
-.horizontalAlignment {
-  display: flex;
-  flex-direction: row;
-  gap: 10%;
-  justify-content: flex-start;
-  align-items: center;
+/* the rail of wallets and its detail: the 4-column grid cannot give a narrow fixed column */
+.masterDetail {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 24px;
+  align-items: start;
 }
 
-.verticalAlignment {
+.masterDetail > div {
+  min-width: 0;
+}
+
+.listWithPie {
   display: flex;
-  flex-direction: column;
-  gap: 10%;
-  justify-content: space-around;
   align-items: center;
+  gap: 24px;
+}
+
+/* Diversification and Investments share a row of the detail pane, so their tables are tighter */
+.halfWidth table {
+  font-size: 0.85rem;
+}
+
+.halfWidth table td {
+  padding: 8px 4px;
+}
+
+.halfWidth .listWithPie {
+  gap: 12px;
+}
+
+.tableSide {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
 }

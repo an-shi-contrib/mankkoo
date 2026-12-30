@@ -18,12 +18,17 @@ export function useGetHttp<Type>(apiPath: string, enabled: boolean=true): {isFet
     const refetch = useCallback(() => setRefetchCount(count => count + 1), []);
 
     useEffect(() => {
+        // an answer that comes after the path changed must not replace the newer one
+        let isStale = false;
+
         async function fetchData() {
             setIsFetching(true);
             try {
                 const response = await axios.get<Type>(`${API_BASE}/${apiPath.replace(/^\//, '')}`);
+                if (isStale) return;
                 setFetchedData(response.data);
             } catch (error) {
+                if (isStale) return;
                 let errorMessage = 'Failed to fetch data from ';
                 
                 if (error instanceof Error) {
@@ -36,6 +41,11 @@ export function useGetHttp<Type>(apiPath: string, enabled: boolean=true): {isFet
         }
 
         if (enabled) fetchData();
+
+        return () => {
+            isStale = true;
+            setIsFetching(false);
+        };
     }, [apiPath, enabled, refetchCount]);
 
     return {

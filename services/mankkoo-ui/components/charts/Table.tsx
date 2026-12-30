@@ -4,7 +4,11 @@ import { getColor } from "@/app/colors";
 import { currencyFormat } from "@/utils/Formatter";
 import EmptyState from "@/components/elements/EmptyState";
 
+// A cell of this pattern followed by a colour is drawn as a dot of that colour. The colour keeps its own "#",
+// so a hex colour reads "circle_##RRGGBB". A cleaner contract is part of the Table refactoring (#81).
 const COLOR_CIRCLE_CELL_PATTERN = "circle_#"
+
+export const dotCell = (color: string) => COLOR_CIRCLE_CELL_PATTERN + color
 
 export interface TableData {
     data: string [][];
@@ -18,6 +22,7 @@ export default function Table({
     data=[],
     onRowClick=()=>{ console.debug('click')},
     rowIds=[],
+    selectedRowId,
     hasHeader=false,
     hasRowNumber=true,
     boldLastRow=false,
@@ -31,6 +36,7 @@ export default function Table({
     data?: string [][];
     onRowClick?: (id:string) => void,
     rowIds?: string[];
+    selectedRowId?: string;
     hasHeader?: boolean;
     hasRowNumber?: boolean;
     boldLastRow?: boolean;
@@ -52,7 +58,8 @@ export default function Table({
     addColorCircleColumn(preparedData, colorsColumnIdx, hasHeader, boldLastRow)
 
     const rows = preparedData.map((rowData, rowIndex) => 
-        <tr key={rowIndex} className={(defineRowClass(preparedData, rowIndex, boldLastRow, boldRowIndices, hasHeader))} onClick={() => onRowClick(rowIds[rowIndex-1])}>
+        <tr key={rowIndex} className={(defineRowClass(preparedData, rowIndex, boldLastRow, boldRowIndices, hasHeader))
+            + (selectedRowId && rowIds[rowIndex - headerRowsCount] === selectedRowId ? " " + styles.selectedRow : "")} onClick={() => onRowClick(rowIds[rowIndex-1])}>
             { rowData.map((cellData, cellIndex) => {
                 
                 if (shouldAddColorCircleToCell(preparedData, rowIndex, boldLastRow, cellData)) {

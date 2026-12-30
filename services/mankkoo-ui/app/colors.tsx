@@ -15,3 +15,12 @@ export const mankkooColors = Object.values(Colors);
 export function getColor(index: number) {
     return mankkooColors[index]
 }
+
+
+// the Total line of a chart: not one of the palette colours, so that no asset type or wallet shares it
+export const TOTAL_COLOR = "#820B8A"
+
+export function profitColor(profit?: number | null): string | undefined {
+    if (profit === null || profit === undefined) return undefined
+    return profit >= 0 ? "#659B5E" : "#ED6B53"
+}

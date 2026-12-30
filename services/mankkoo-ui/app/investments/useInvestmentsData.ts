@@ -1,25 +1,11 @@
 import { useGetHttp } from "@/hooks/useHttp";
-import { InvetsmentsIndicatorsResponse, InvestmentTypesDistributionResponse, WalletsDistributionResponse, WalletsResponse, InvestmentStreamResponse, InvestmentTypesDistributionPerWalletsResponse, InvestmentTransaction, DepositedVsValueHistory, DepositedVsValueHistoryPerWallet, DepositedVsValueHistoryByTypePerWallet, DepositedVsValueItem, DepositedVsValuePerWalletItem, WalletProfitResponse, TimeWeightedReturnResponse } from "@/api/InvestmentsPageResponses";
+import { InvetsmentsIndicatorsResponse, InvestmentStreamResponse, InvestmentTypesDistributionPerWalletsResponse, InvestmentTransaction, DepositedVsValueHistory, DepositedVsValueHistoryByTypePerWallet, DepositedVsValueItem, DepositedVsValuePerWalletItem, WalletProfitResponse, TimeWeightedReturnResponse } from "@/api/InvestmentsPageResponses";
 
 export function useInvestmentsData(selectedWallet: string, selectedInvestmentId: string | undefined) {
   const {
     isFetching: isFetchingInvIndicators,
     fetchedData: indicators,
   } = useGetHttp<InvetsmentsIndicatorsResponse>("/investments/indicators");
-
-  const {
-    isFetching: isFetchingInvTypeDistribution,
-    fetchedData: invTypeDistribution,
-  } = useGetHttp<InvestmentTypesDistributionResponse>('/admin/views/investment-types-distribution');
-
-  const {
-    isFetching: isFetchingWalletsDistribution,
-    fetchedData: walletsDistribution,
-  } = useGetHttp<WalletsDistributionResponse>('/admin/views/investment-wallets-distribution');
-
-  const {
-    fetchedData: wallets
-  } = useGetHttp<WalletsResponse>(`/investments/wallets`);
 
   const {
     fetchedData: investmentsInWallet,
@@ -38,6 +24,7 @@ export function useInvestmentsData(selectedWallet: string, selectedInvestmentId:
 
   const {
     fetchedData: investmentTypeDistributionPerWallet,
+    isFetching: isFetchingInvestmentTypeDistributionPerWallet,
   } = useGetHttp<InvestmentTypesDistributionPerWalletsResponse>('/admin/views/investment-types-distribution-per-wallet');
 
   const {
@@ -64,22 +51,13 @@ export function useInvestmentsData(selectedWallet: string, selectedInvestmentId:
   } = useGetHttp<DepositedVsValueHistory>('/investments/deposited-vs-value/history');
 
   const {
-    isFetching: isFetchingDepositedVsValueHistoryPerWallet,
-    fetchedData: depositedVsValueHistoryPerWallet,
-  } = useGetHttp<DepositedVsValueHistoryPerWallet>('/investments/deposited-vs-value/history/per-wallet');
-
-  const {
+    isFetching: isFetchingDepositedVsValueHistoryByTypePerWallet,
     fetchedData: depositedVsValueHistoryByTypePerWallet,
   } = useGetHttp<DepositedVsValueHistoryByTypePerWallet>('/investments/deposited-vs-value/history/by-type-per-wallet');
 
   return {
     isFetchingInvIndicators,
     indicators,
-    isFetchingInvTypeDistribution,
-    invTypeDistribution,
-    isFetchingWalletsDistribution,
-    walletsDistribution,
-    wallets,
     investmentsInWallet,
     isFetchingInvestmentsInWallet,
     walletProfit,
@@ -87,6 +65,7 @@ export function useInvestmentsData(selectedWallet: string, selectedInvestmentId:
     timeWeightedReturn,
     isFetchingTimeWeightedReturn,
     investmentTypeDistributionPerWallet,
+    isFetchingInvestmentTypeDistributionPerWallet,
     investmentTransactions,
     isFetchingInvestmentTransactions,
     isFetchingDepositedVsValue,
@@ -95,8 +74,7 @@ export function useInvestmentsData(selectedWallet: string, selectedInvestmentId:
     depositedVsValuePerWallet,
     isFetchingDepositedVsValueHistory,
     depositedVsValueHistory,
-    isFetchingDepositedVsValueHistoryPerWallet,
-    depositedVsValueHistoryPerWallet,
+    isFetchingDepositedVsValueHistoryByTypePerWallet,
     depositedVsValueHistoryByTypePerWallet,
   };
 }
